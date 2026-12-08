@@ -1,0 +1,11 @@
+[workspace]
+authors = ["bookergeorgetta-glitch <bookergeorgetta@gmail.com>"]
+channels = ["conda-forge"]
+name = "run_er"
+platforms = ["linux-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+python = ">=3.15.2,<3.16"
