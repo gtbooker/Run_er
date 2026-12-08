@@ -53,7 +53,9 @@ summarise_er <- function(tab) {
 
 # Calibration (gain) curve
 plot_gain_curve <- function(tab, auc, labels = NULL, title = "", unit = "pixels",
-                            k = 1000) {
+                            k = 1000,
+                            xlab = "Cumulative initial size",
+                            ylab = "Cumulative change") {
   S <- sum(tab$size); G <- sum(tab$gain)
   pt <- as.character(tab$class)
   if (!is.null(labels)) pt <- unname(labels[pt])
@@ -78,8 +80,8 @@ plot_gain_curve <- function(tab, auc, labels = NULL, title = "", unit = "pixels"
     annotate("text", x = Inf, y = -Inf, hjust = 1.1, vjust = -0.8, size = 4,
              label = sprintf("Area Under\nCalibration Curve\n= %.3f", auc)) +
     labs(title = title,
-         x = paste("Cumulative eligible (thousand", unit, ")"),
-         y = paste("Cumulative gain (thousand", unit, ")")) +
+         x = xlab,
+         y = ylab) +
     theme_minimal()
 }
 
