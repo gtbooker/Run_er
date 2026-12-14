@@ -1,0 +1,107 @@
+---
+title: "Walkthrough"
+author: "GBooker, ATyagi"
+date: "2026-12-14"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+```{r}
+library(terra)
+library(ggplot2)
+library(runer)
+```
+Toy Data
+
+This vignette demonstrates how the explanatory ratio operates on raster data. Toy data is used to demonstrate how the explanatory ratio is calculated given certain data constraints. 
+
+Toy Data: 
+
+Calculate the explanatory ratio between two boolean maps and three independent variables. 
+
+The first variable perfectly distributes loss into one class and persistence the other classes.
+
+The second variable uniformly distributes loss into all classes proportionate to their area or weight. 
+
+The third variable does not perfectly or uniformly distribute loss throughout it's classes. 
+```{r}
+#perfect separation
+ind_var_1 <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(ind_var_1) <- c(
+ 2, 1, 
+ 1, 2,
+ 3, 1
+)
+
+#uniform
+ind_var_2 <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(ind_var_2) <- c(
+ 1, 1, 
+ 2, 2,
+ 3, 3
+)
+
+#mid
+ind_var_3 <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(ind_var_3) <- c(
+ 1, 1, 
+ 3, 2,
+ 2, 3
+)
+
+#1 = presence 2 = absence 
+t1 <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(t1) <- c(
+ 1, 1, 
+ 1, 2,
+ 1, 1
+)
+
+t2 <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(t2) <- c(
+ 1, 2, 
+ 2, 2,
+ 1, 2
+)
+```
+
+```{r}
+plotn <- function(rs, cols, labs, breaks, titles) {
+  par(mfrow = c(1, length(rs)), oma = c(4, 0, 0, 0))
+  for (i in seq_along(rs)) plot(rs[[i]], col = cols, breaks = breaks, legend = FALSE, main = titles[i])
+  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
+  plot(0, 0, type = "n", axes = FALSE, xlab = "", ylab = "")
+  legend("bottom", legend = labs, fill = cols, horiz = TRUE, bty = "n", inset = 0.01)
+}
+
+# ---- 1: two loss rasters (Okabe-Ito palette) ----
+plotn(list(t1, t2),
+      cols   = c("#0072B2", "#E69F00"),
+      labs   = c("1 = presence", "2 = absence"),
+      breaks = c(-0.5, 0.5, 1.5, 2.5),
+      titles = c("Bool One", "Bool Two"))
+
+plotn(list(ind_var_1, ind_var_2, ind_var_3),
+      cols   = c("#440154", "#21908C", "#FDE725"),
+      labs   = c("1 = Class One", "2 = Class Two", "3 = Class Three"),
+      breaks = c(0.5, 1.5, 2.5, 3.5),
+      titles = c("Variable One", "Variable Two", "Variable Three"))
+```
+
+
+Use run_er to calculate explanatory ratios, produce cumulative frequency distribution plots, and independent variable class tables. 
+
+```{r}
+toy_make_er <- runer::run_er(ind_var_1, t1, t2, presence = 1, absence = 2)
+```
+
+
+```{r}
+toy_make_er
+```
+
