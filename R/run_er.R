@@ -137,14 +137,14 @@ plot_gain_curve <- function(tab, auc, labels = NULL, title = "", unit = "pixels"
 
   ggplot() +
     geom_line(data = ref, aes(x, y, colour = line)) +
-    geom_line(data = curve, aes(x, y, colour = "Calibration")) +
-    geom_point(data = curve, aes(x, y, colour = "Calibration")) +
+    geom_line(data = curve, aes(x, y, colour = "Bin Intensity")) +
+    geom_point(data = curve, aes(x, y, colour = "Bin Intensity")) +
     geom_text(data = curve, aes(x, y, label = label),
               hjust = -0.1, vjust = 1.5, size = 3) +
     scale_colour_manual(values = c(Perfect = "black", Uniform = "grey50",
-                                   Calibration = "red"), name = NULL) +
+                                   Bin Intensity = "red"), name = NULL) +
     annotate("text", x = Inf, y = -Inf, hjust = 1.1, vjust = -0.8, size = 4,
-             label = sprintf("Area Under\nCalibration Curve\n= %.3f", auc)) +
+             label = sprintf("Area Under\nBin Intensity Curve\n= %.3f", auc)) +
     labs(title = title,
          x = xlab,
          y = ylab) +
