@@ -8,32 +8,100 @@
 library(terra)
 library(ggplot2)
 
-# Per-class table: size = eligible area/pixels, gain = those that changed
+# Per-class table
 class_table <- function(expl, start, end, presence, absence,
-                        mask = NULL, use_area = FALSE, unit = "km") {
-  avail <- start %in% presence
-  if (!is.null(mask)) avail <- avail & (mask == 1)
-  gain <- avail & (end %in% absence)
-
-  total <- function(cells) {
-    r <- ifel(cells, expl, NA)
-    if (use_area) {
-      a <- expanse(r, byValue = TRUE, unit = unit)
-      data.frame(class = a$value, n = a$area)
-    } else {
-      f <- freq(r)
-      data.frame(class = f$value, n = f$count)
+                        mask = NULL, use_area = FALSE, unit = "km",
+                        data = NULL, weight = NULL, mask_value = 1) {
+  
+  # Spatial data (rasters)
+  if (inherits(expl, "SpatRaster")) {
+    if (!inherits(start, "SpatRaster") || !inherits(end, "SpatRaster"))
+      stop("When 'expl' is a raster, 'start' and 'end' must be rasters (SpatRaster) too.")
+    if (!is.null(mask) && !inherits(mask, "SpatRaster"))
+      stop("With raster data, 'mask' must be a raster (SpatRaster) or NULL.")
+    
+    # All rasters must share the same extent,,resolution and CRS
+    same_grid <- function(a, b, b_name) {
+      tryCatch(
+        terra::compareGeom(a, b, crs = TRUE, ext = TRUE, rowcol = TRUE,
+                           res = TRUE, stopOnError = TRUE),
+        error = function(e) stop(sprintf(
+          "'expl' and '%s' are not on the same grid (%s).",
+          b_name, conditionMessage(e), b_name), call. = FALSE))
     }
+    same_grid(expl, start, "start")
+    same_grid(expl, end,   "end")
+    if (!is.null(mask)) same_grid(expl, mask, "mask")
+    
+    avail <- start %in% presence
+    if (!is.null(mask)) avail <- avail & (mask == mask_value)
+    gain <- avail & (end %in% absence)
+    
+    # Cells (or area) per class where 'cells' is TRUE
+    total <- function(cells) {
+      r <- terra::ifel(cells, expl, NA)
+      if (use_area) {
+        a <- terra::expanse(r, byValue = TRUE, unit = unit)
+        data.frame(class = a$value, n = a$area)
+      } else {
+        f <- terra::freq(r)
+        data.frame(class = f$value, n = f$count)
+      }
+    }
+    
+    tab <- merge(setNames(total(avail), c("class", "size")),
+                 setNames(total(gain),  c("class", "gain")),
+                 by = "class", all.x = TRUE)
+    tab$gain[is.na(tab$gain)] <- 0
+    
+    # Tabular data (data frame columns/vectors)
+  } else {
+    if (!is.null(mask))
+      stop("'mask' can only be used with raster data.")
+    
+    if (!is.null(data)) {
+      if (!is.data.frame(data)) stop("'data' must be a data frame.")
+      pick <- function(x) if (is.character(x) && length(x) == 1) data[[x]] else x
+      expl  <- pick(expl)
+      start <- pick(start)
+      end   <- pick(end)
+      if (!is.null(weight)) weight <- pick(weight)
+    }
+    
+    is_vec <- function(x) !is.null(x) && is.atomic(x)
+    if (!is_vec(expl) || !is_vec(start) || !is_vec(end))
+      stop("'expl', 'start' and 'end' must be either rasters (SpatRaster) or table columns / vectors. ",
+           "If you pass column names, also give 'data'.")
+    if (!is.null(weight) && !is_vec(weight))
+      stop("'weight' must be a column name or a numeric vector.")
+    
+    n <- length(expl)
+    if (length(start) != n || length(end) != n)
+      stop("expl, start and end must have the same length.")
+    if (!is.null(weight) && length(weight) != n)
+      stop("weight must have the same length as the data.")
+    
+    w <- if (is.null(weight)) rep(1, n) else weight
+    
+    avail <- start %in% presence
+    gain  <- avail & (end %in% absence)
+    ok    <- avail & !is.na(expl) & !is.na(w)
+    cls   <- sort(unique(expl[ok]))
+    
+    tab <- data.frame(
+      class = cls,
+      size  = vapply(cls, function(k) sum(w[ok & expl == k]), numeric(1)),
+      gain  = vapply(cls, function(k) sum(w[ok & gain & expl == k]), numeric(1))
+    )
   }
-
-  size <- total(avail)
-  g    <- total(gain)
-  tab  <- merge(setNames(size, c("class", "size")),
-                setNames(g,    c("class", "gain")),
-                by = "class", all.x = TRUE)
-  tab$gain[is.na(tab$gain)] <- 0
-  tab[order(-(tab$gain / tab$size)), ]          # steepest class first
+  
+  # Steepest class first (same order for rasters and tables)
+  tab <- tab[order(-(tab$gain / tab$size)), ]
+  rownames(tab) <- NULL
+  tab
 }
+
+
 
 # Relative frequency table, ER and calibration AUC
 summarise_er <- function(tab) {
@@ -53,7 +121,9 @@ summarise_er <- function(tab) {
 
 # Calibration (gain) curve
 plot_gain_curve <- function(tab, auc, labels = NULL, title = "", unit = "pixels",
-                            k = 1000) {
+                            k = 1000,
+                            xlab = "Cumulative initial size",
+                            ylab = "Cumulative change") {
   S <- sum(tab$size); G <- sum(tab$gain)
   pt <- as.character(tab$class)
   if (!is.null(labels)) pt <- unname(labels[pt])
@@ -78,8 +148,8 @@ plot_gain_curve <- function(tab, auc, labels = NULL, title = "", unit = "pixels"
     annotate("text", x = Inf, y = -Inf, hjust = 1.1, vjust = -0.8, size = 4,
              label = sprintf("Area Under\nCalibration Curve\n= %.3f", auc)) +
     labs(title = title,
-         x = paste("Cumulative eligible (thousand", unit, ")"),
-         y = paste("Cumulative gain (thousand", unit, ")")) +
+         x = xlab,
+         y = ylab) +
     theme_minimal()
 }
 
