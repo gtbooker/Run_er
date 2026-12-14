@@ -1,0 +1,123 @@
+---
+title: "run_er_12_7"
+author: "GBooker"
+date: "2026-12-07"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(terra)
+library(ggplot2)
+```
+
+```{r}
+source(r'(C:\Users\georg\Downloads\RelFreqERAT_simple.R)')
+```
+
+```{r}
+#Medium separation of classes
+var_one <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(var_one) <- c(
+  1, 1,
+  3, 2,
+  2, 3
+)
+
+#Uniform separation of classes
+var_two <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(var_two) <- c(
+ 1, 1,
+ 2, 2, 
+ 3, 3
+)
+
+#Perfect Separation of classes
+#1 = presence 2 = absence 
+var_three <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(var_three) <- c(
+ 2, 1,
+ 1, 2,
+ 3, 1
+)
+
+#Landcover time one
+t1 <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(t1) <- c(
+ 1, 1,
+ 1, 0,
+ 1, 1
+)
+
+#Landcover time two
+t2 <- rast(nrows = 3, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 3, crs = "EPSG:32619")
+values(t2) <- c(
+ 1, 0,
+ 0, 0,
+ 1, 0
+)
+```
+
+
+```{r}
+er_v1 <- run_er_multi(var_one, t1, t2, 1, 0)
+er_v2 <- run_er_multi(var_two, t1, t2, 1, 0)
+er_v3 <- run_er_multi(var_three, t1, t2, 1, 0)
+```
+
+
+```{r}
+er_v1
+er_v2
+er_v3
+```
+```{r}
+towns <- rast(r"(C:\Users\georg\r_packages\GEOG260data2\resources\Towns1.rst)")        # 1,2,3
+prot  <- rast(r"(C:\Users\georg\r_packages\GEOG260data2\resources\Protection1.rst)")    # 1,2 (protected / not protected)
+         # study area
+fob71  <- rast(r"(C:\Users\georg\r_packages\GEOG260data2\resources\1971ForestOtherBuilt1.rst)") 
+fob85 <- rast(r"(C:\Users\georg\r_packages\GEOG260data2\resources\1985ForestOtherBuilt1.rst)")
+geog <- rast(r"(C:\Users\georg\r_packages\GEOG260data2\resources\Geology1.rst)") 
+  
+```
+
+```{r}
+rcl <- matrix(c(1, 2,
+                2, 1,
+                3, 1), ncol = 2, byrow = TRUE)
+
+forest71 <- classify(fob71, rcl)
+forest85 <- classify(fob85, rcl)
+```
+
+```{r}
+plot(forest71)
+```
+
+
+```{r}
+er_geog <- run_er_multi(geog, forest71, forest85, 2, 1)
+er_prot <- run_er_multi(prot, forest71, forest85, 2, 1)
+er_towns <- run_er_multi(towns, forest71, forest85, 2, 1)
+```
+
+```{r}
+writeRaster(forest85, 'forest85.rst', filetype='RST', overwrite = TRUE)
+```
+
+
+```{r}
+er_geog
+```
+
+```{r}
+er_prot
+```
+
+```{r}
+er_towns
+```
+

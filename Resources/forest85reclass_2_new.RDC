@@ -1,0 +1,32 @@
+file format : IDRISI Raster A.1
+file title  : 
+data type   : byte
+file type   : binary
+columns     : 512
+rows        : 512
+ref. system : spc83ma1
+ref. units  : m
+unit dist.  : 1.0000000
+min. X      : 242160.0000000
+max. X      : 257520.0000000
+min. Y      : 923060.0000000
+max. Y      : 938420.0000000
+pos'n error : unknown
+resolution  : 30.0000000
+min. value  : 1
+max. value  : 2
+display min : 1
+display max : 2
+value units : unspecified
+value error : unknown
+flag value  : none
+flag def'n  : none
+legend cats : 2
+code      1 : 0
+code      2 : 1
+lineage     : This file was created by the RECLASS module with the command line: 
+lineage     : I*C:\Users\georg\run_er\forest95reclass.rst*forest85reclass_2.rst*3*idrtemp10.rcl*1
+lineage     : File idrtemp10.rcl contains the following:
+lineage     :     1 0 1
+lineage     :     2 1 2
+lineage     :     -9999

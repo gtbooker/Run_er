@@ -1,3 +1,14 @@
+#' @param x a SpatRaster
+#' @param values values to match
+#' @export
+r_in <- function(x, values) {
+  Reduce(`|`, lapply(values, function(v) x == v))
+}
+#Claude suggestion to deal with package import issues
+
+#' Class Table
+#' @importFrom stats setNames
+#' @export
 class_table <- function(indep, first, second, presence, absence,
                         mask = NULL, use_area = FALSE, unit = "km",
                         data = NULL, weight = NULL, mask_value = 1) {
@@ -15,15 +26,15 @@ class_table <- function(indep, first, second, presence, absence,
                            res = TRUE, stopOnError = TRUE),
         error = function(e) stop(sprintf(
           "'indep' and '%s' are not on the same grid (%s).",
-          b_name, conditionMessage(e), b_name), call. = FALSE))
+          b_name, conditionMessage(e)), call. = FALSE))
     }
     same_grid(indep, first, "first")
     same_grid(indep, second,   "second")
     if (!is.null(mask)) same_grid(indep, mask, "mask")
 
-    avail <- first %in% presence
+    avail <- r_in(first, presence)
     if (!is.null(mask)) avail <- avail & (mask == mask_value)
-    gain <- avail & (second %in% absence)
+    gain <- avail & r_in(second, absence)
 
     total <- function(cells) {
       r <- terra::ifel(cells, indep, NA)
@@ -86,7 +97,9 @@ class_table <- function(indep, first, second, presence, absence,
   tab
 }
 
-
+#' Summarise ER
+#' @importFrom utils head tail
+#' @export
 summarise_er <- function(tab) {
   S <- sum(tab$size); G <- sum(tab$gain)
 
@@ -102,6 +115,9 @@ summarise_er <- function(tab) {
   list(table = tab, ER = ER, AUC = AUC)
 }
 
+#' Plot gain curve
+#' @import ggplot2
+#' @export
 plot_gain_curve <- function(tab, auc, labels = NULL, title = "", unit = "pixels",
                             k = 1000,
                             xlab = "Cumulative initial size",
@@ -135,6 +151,8 @@ plot_gain_curve <- function(tab, auc, labels = NULL, title = "", unit = "pixels"
     theme_minimal()
 }
 
+#' Run er
+#' @export
 run_er <- function(indep, first, second, presence, absence, mask = NULL,
                          labels = NULL, use_area = FALSE, unit = "km") {
   if (inherits(indep, "SpatRaster")) {
@@ -163,5 +181,6 @@ run_er <- function(indep, first, second, presence, absence, mask = NULL,
     AUC = sapply(results, `[[`, "AUC"),
     row.names = NULL
   )
-  list(summary = summary[order(-summary$ER), ], results = results)
+
+  list(summary = summary$ER, results = results)
 }
