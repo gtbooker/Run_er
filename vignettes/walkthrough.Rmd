@@ -93,15 +93,23 @@ plotn(list(ind_var_1, ind_var_2, ind_var_3),
       titles = c("Variable One", "Variable Two", "Variable Three"))
 ```
 
-
 Use run_er to calculate explanatory ratios, produce cumulative frequency distribution plots, and independent variable class tables. 
 
 ```{r}
-toy_make_er <- runer::run_er(ind_var_1, t1, t2, presence = 1, absence = 2)
+toy_make_er_1 <- runer::run_er(ind_var_1, t1, t2, presence = 1, absence = 2)
+toy_make_er_2 <- runer::run_er(ind_var_2, t1, t2, presence = 1, absence = 2)
+toy_make_er_3<- runer::run_er(ind_var_3, t1, t2, presence = 1, absence = 2)
 ```
 
 
 ```{r}
-toy_make_er
+toy_make_er_1
+```
+```{r}
+toy_make_er_2
+```
+
+```{r}
+toy_make_er_3
 ```
 
