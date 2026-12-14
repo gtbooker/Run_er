@@ -1,0 +1,32 @@
+Package: runer
+Title: Calculate the Explanatory Ratio
+Version: 0.1.0
+Authors@R: c(
+    person("Georgetta", "Booker", , "bookergeorgetta@gmail.com", role = c("aut", "cre"),
+           comment = c(ORCID = '0009-0008-7774-4784')),
+    person("Aparajita", "Tyagi", , "atyagi@clarku.edu", role = c("aut"))
+  )
+Description: Provides functions to calculate the explanatory ratio.
+            The explanatory ratio is a metric measuring the ability 
+            of an independent variable to predict the distribution 
+            of a boolean dataset. Independent variables must be 
+            categorical or ranked/binned if continuous. Compute
+            and plot relative frequency distributions. 
+License: MIT
+URL: 
+BugReports: https://github.com/gtbooker/Run_er/issues
+Depends: R (>= 4.1.0)
+Imports:
+  cli,
+  rlang,
+  terra,
+  ggplot2
+Suggests: 
+  knitr, 
+  rmarkdown,
+  testthat (>= 3.0.0),
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.2
